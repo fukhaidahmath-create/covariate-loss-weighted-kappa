@@ -1,47 +1,44 @@
-# Analysis inputs
+# Covariate-dependent loss-weighted kappa (CLWK)
 
-All analysis files have the columns `X` (covariate), `D` (reference), `T1` (test 1) and `T2` (test 2), coded 0/1 for the binary variables. Extra columns (such as `source_row`) are ignored by the R program. Rows are in the order used by the analyses, so the cross-fitting folds are reproduced with seed 20261017.
+**Research reproducibility materials — proposed release v1.4.0 (not yet published).**
 
-## 1. Cervical screening (Section 6): `cervical_858_age_biopsy_hinselmann_schiller.csv`
+Associated manuscript: *Covariate-Dependent Loss-Weighted Kappa for Comparing Paired Binary Diagnostic Tests: Orthogonal Estimation and Policy-Robust Dominance*, Ismail Radi Ismail Fkhadah and José Antonio Roldán-Nofuentes. Author approval and software/data licensing review are required before public deposition. Historical public release: [Zenodo v1.3.0](https://doi.org/10.5281/zenodo.23628904); [GitHub](https://github.com/fukhaidahmath-create/covariate-loss-weighted-kappa). The historical DOI does not identify this new candidate.
 
-| Column | Meaning |
-|---|---|
-| `X` | Age in years (integer, 13-84) |
-| `D` | Biopsy result, recorded reference (1 = positive) |
-| `T1` | Hinselmann test (1 = positive) |
-| `T2` | Schiller test (1 = positive) |
+## What is included
 
-Counts: 55 biopsy positive, 35 Hinselmann positive, 74 Schiller positive, 41 discordant test pairs; no missing values.
+- `code/R/`: seven original R programs, the two additional analysis drivers, and an optional restricted replay driver. Scientific filenames are byte-identical copies of the original sources. The optional restricted driver is not separately runtime-tested in R.
+- `code/Python/`: historical prevalence-by-loss-weight simulation, population-correlation integration, independent implementation and supporting checks. The original binary-covariate experiment used 400 datasets per sample-size/prevalence pair (14,400 independent datasets, 129,600 policy evaluations, 324 cells), seed 20261019. R is the main analysis environment.
+- `inputs/`: prepared datasets and two input archives for the supplementary R workflows; these archives contain their required original internal paths and minimal compatibility metadata, not the private report or responses.
+- `archives/`: five scientifically named archives which restore the complete frozen computational record, including historical and supplementary outputs, figures, code, verification, original documentation and checksums. Original internal names are retained deliberately to preserve executable paths and provenance.
+- `documentation/`: provenance, conditional dependence, scientific limitations, source crosswalk, source map and original historical software license. No new blanket license is asserted.
 
-**Source and license.** Derived from: Fernandes, K., Cardoso, J. S. and Fernandes, J. (2017). *Cervical Cancer (Risk Factors)* [Data set]. UCI Machine Learning Repository. https://doi.org/10.24432/C5Z310. The original dataset is licensed under Creative Commons Attribution 4.0 International (CC BY 4.0); this derivative keeps four of its variables unchanged and is redistributed under the same license with attribution. The data were collected at Hospital Universitario de Caracas, Venezuela; the dataset documentation does not describe the biopsy verification protocol.
+## Quick verification (no R simulation needed)
 
-The original analysis read the same four columns from the workbook `ccCervical_Cancer_858_Paired_Kappa_RStudio.xlsx` (sheet `RStudio_Input`, MD5 eccd75c3bec8928d428dfcf142cbe1e8). The R pipeline accepts either the workbook or this CSV file.
+From this folder, with Python 3.13.5 (the recorded verification environment):
 
-## 2. Coronary artery disease (Section 7): `heart_cleveland_301_age_cad_exercise_ecg_thallium.csv`
+```sh
+python -m pip install -r requirements.txt
+python restore_computational_record.py --out restored_computational_record
+python restored_computational_record/verification/verify_package.py
+```
 
-| Column | Meaning |
-|---|---|
-| `X` | Age in years (integer, 29-77) |
-| `D` | Angiographic coronary artery disease: more than 50% diameter narrowing in at least one major vessel (UCI `num` >= 1) |
-| `T1` | Exercise electrocardiogram: exercise-induced ST depression >= 1 mm (UCI `oldpeak` >= 1) |
-| `T2` | Thallium scintigraphy: fixed or reversible defect (UCI `thal` = 6 or 7) |
-| `source_row` | Row number in the 303-record UCI file |
+The restore script reconstructs the exact original archived tree and verifies every archived file against its original SHA-256 manifest. The second script recomputes selected numerical summaries from preserved results. The scientific aliases are not a replacement for the original executable tree. The full original R replay instructions, legacy requirements and original seed policies are in `restored_computational_record/EXECUTION_ORDER.md` and `restored_computational_record/historical_v19/README.md`. Follow the original relative paths when replaying historical programs; some historical scripts refer to other files by their original names. Optional artwork may require Pillow (see historical requirements).
 
-Counts: 301 records (2 of 303 excluded for missing `thal`), 138 with CAD, 136 exercise-ECG positive, 135 thallium positive, 103 discordant test pairs.
+## Historical Python simulation
 
-`heart_cleveland_301_extended.csv` contains, for the same records, the stricter exercise-ECG definition used in Table S8 (`T1_flat_down`: ST depression >= 1 mm with a flat or downsloping peak-exercise ST segment), sex, `oldpeak`, `slope`, `thal` and `num`.
+```sh
+python code/Python/prevalence_loss_weight_simulation.py --out replay/prevalence_loss_weight --reps 400 --seed 20261019
+python restored_computational_record/verification/verify_package.py --compare-grid replay/prevalence_loss_weight
+```
 
-**Source and license.** Derived from: Janosi, A., Steinbrunn, W., Pfisterer, M. and Detrano, R. (1989). *Heart Disease* [Data set]. UCI Machine Learning Repository. https://doi.org/10.24432/C52P4X (Cleveland Clinic Foundation series; Detrano et al., 1989, *American Journal of Cardiology* 64:304-310). Licensed under CC BY 4.0; this derivative is redistributed under the same license with attribution.
+The historical and independent R binary-covariate grids have different conditional joint distributions; they are complementary, not interchangeable. See the dependence note. The correlation integration script is deterministic; run it in a writable copy if needed (it retains its original output filename).
 
-**Derivation.** `R/JBS_V18_PREPARE_HEART_DATA.R` builds both files from the UCI file `processed.cleveland.data` or from `heart_disease_cl.rda` of the R data package `ucidata` (same records); either source gives files identical to those in this folder. The records were also checked against the independently distributed copy `heart.rda` of the R package `kmed`: the 297 common complete records were identical.
+## Supplementary R analyses
 
-## 3. Colorectal cancer with a categorical covariate (Section 7.7): `crc_diabetes_168_fit_fobt_biopsy.csv`
+Recorded R version 4.5.1, brglm2 1.1.1. Historical R also uses splines, readxl and nnet. Use a new RStudio session and install required packages (`install.packages(c('brglm2','readxl','nnet'))` if absent). To replay only completed initial scientific stages, open and source `code/R/replay_completed_supplementary_analyses.R`, then select `inputs/supplementary_validation_inputs.zip` when prompted. This restricted launcher was derived from the initial driver and has not been independently runtime-tested. For the full original initial driver use `code/R/supplementary_validation_and_sensitivity.R`; it also requests costly or superseded stages, not all of which were completed. To replay the four completed focused stages, open and source `code/R/focused_inference_and_bootstrap_validation.R` and select `inputs/focused_validation_inputs.zip`. Use fresh output directories; do not mix checkpoints with the original private execution. Original scripts may display old file labels and generate original output filenames; select the scientifically renamed input archive specified here. No algorithms or random seeds were changed to rename the files.
 
-| Column | Meaning |
-|---|---|
-| `X` | Diabetes (1 = diabetic, 0 = non-diabetic) |
-| `D` | Biopsy (1 = positive) |
-| `T1` | Faecal immunochemical test, FIT (1 = positive) |
-| `T2` | Faecal occult blood test, FOBT (1 = positive) |
+Existing outputs are sufficient for review; no expensive rerun is required solely to prepare this release. The initial execution completed 01–10 (07 was smoke, not scientific evidence), 11 was interrupted, 12–14 were not run. The focused execution completed four stages. Some simulations have summary-level evidence only. The local bootstrap study is exploratory. Numerical verification is not independent proof of all theorems or universal calibration.
 
-The 168 records are fully determined by the counts in Table 9 of Roldán-Nofuentes, J. A. and Regad, S. B. (2025), Simultaneous comparison of the predictive values of two binary diagnostic tests in the presence of categorical covariates, *Journal of Biopharmaceutical Statistics*, https://doi.org/10.1080/10543406.2025.2547589. The categorical example is implemented by the R code `R/JBS_V18_SECOND_APPLICATION_AND_SENSITIVITY.R` in part `crc`, which reconstructs the 168 expanded rows directly from published aggregate cell counts.
+## Data and licensing
+
+UCI Cervical Cancer (Risk Factors): https://doi.org/10.24432/C5Z310. UCI Heart Disease: https://doi.org/10.24432/C52P4X. Categorical example: published aggregate counts (Roldán-Nofuentes and Regad, 2025), not original patient records. See `documentation/Data_Provenance.md`. Historical MIT license applies to the historical code; third-party data and new software require separate review. Do not publish until rights, metadata, and coauthor approval are confirmed. Do not upload manuscript review materials. No public DOI has been assigned to this package.
